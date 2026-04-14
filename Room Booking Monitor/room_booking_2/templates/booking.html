@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Booking Ruangan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+  body{
+    min-height:100vh;
+    background:#0a0d10;
+    font-family:'Rajdhani',sans-serif;
+    color:#c8d6e5;
+    display:flex;flex-direction:column;
+  }
+
+  /* HEADER */
+  .header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;
+    background:#0d1117;
+    border-bottom:1px solid #1e2d3d;
+    flex-shrink:0;
+  }
+  .header-title{font-size:18px;font-weight:700;letter-spacing:2px;color:#e8f4fd;text-transform:uppercase;}
+  .header-sub{font-size:11px;color:#2a4a6a;letter-spacing:1px;margin-top:2px;}
+  .btn-back{
+    background:transparent;border:1px solid #1e2d3d;
+    color:#4a9ede;padding:8px 14px;border-radius:4px;
+    font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;
+    cursor:pointer;text-transform:uppercase;
+  }
+  .btn-back:active{background:#1a2535;}
+
+  /* CONTENT */
+  .content{flex:1;padding:16px 20px;display:flex;flex-direction:column;gap:14px;max-width:600px;width:100%;margin:0 auto;}
+
+  /* FORM GROUP */
+  .form-group{display:flex;flex-direction:column;gap:6px;}
+  .form-label{font-size:11px;letter-spacing:2px;color:#2a4a6a;text-transform:uppercase;}
+  .form-input{
+    background:#0d1117;border:1px solid #1e2d3d;
+    color:#c8d6e5;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:500;
+    padding:14px 16px;border-radius:6px;width:100%;
+    outline:none;transition:border-color 0.2s;
+    -webkit-appearance:none;appearance:none;
+  }
+  .form-input:focus{border-color:#2a6aaa;}
+  .form-input::placeholder{color:#1e3a52;}
+  .form-input option{background:#0d1117;color:#c8d6e5;}
+
+  /* TIME ROW */
+  .time-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  /* ROOM CARDS */
+  .room-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .room-card{
+    background:#0d1117;border:1px solid #1e2d3d;
+    border-radius:8px;padding:14px 12px;cursor:pointer;
+    transition:all 0.2s;position:relative;
+  }
+  .room-card:active{transform:scale(0.97);}
+  .room-card.selected{border-color:#2a6aaa;background:#0d2035;}
+  .room-card.selected::after{
+    content:'✓';position:absolute;top:8px;right:10px;
+    color:#4a9ede;font-size:14px;font-weight:700;
+  }
+  .room-card-name{font-size:14px;font-weight:700;color:#c8d6e5;margin-bottom:4px;}
+  .room-card-meta{font-size:11px;color:#2a4a6a;letter-spacing:1px;}
+
+  /* PIN INPUT */
+  .pin-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .pin-dot{
+    aspect-ratio:1;background:#0d1117;border:1px solid #1e2d3d;
+    border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:24px;color:#4a9ede;font-family:'Share Tech Mono',monospace;
+    transition:all 0.15s;
+  }
+  .pin-dot.filled{background:#0d2035;border-color:#2a6aaa;}
+
+  /* NUMPAD */
+  .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .num-btn{
+    background:#0d1117;border:1px solid #1e2d3d;
+    color:#c8d6e5;font-family:'Rajdhani',sans-serif;
+    font-size:22px;font-weight:600;
+    padding:16px;border-radius:8px;cursor:pointer;
+    transition:all 0.1s;user-select:none;
+  }
+  .num-btn:active{background:#1a2535;transform:scale(0.95);}
+  .num-btn.del{font-size:16px;color:#e53e3e;border-color:#2a1515;}
+  .num-btn.del:active{background:#1a0d0d;}
+  .num-btn.empty{background:transparent;border:none;cursor:default;}
+
+  /* SUBMIT BUTTON */
+  .btn-submit{
+    background:#0d3b6b;border:1px solid #1a6aaa;
+    color:#4a9ede;font-family:'Rajdhani',sans-serif;
+    font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    padding:16px;border-radius:6px;cursor:pointer;width:100%;
+    transition:all 0.2s;margin-top:4px;
+  }
+  .btn-submit:active{background:#1a5a99;}
+  .btn-submit:disabled{opacity:0.3;cursor:not-allowed;}
+
+  /* STEP INDICATOR */
+  .steps{display:flex;gap:8px;align-items:center;padding:0 4px;}
+  .step{
+    flex:1;height:3px;border-radius:2px;
+    background:#1e2d3d;transition:background 0.3s;
+  }
+  .step.done{background:#4a9ede;}
+  .step.active{background:#0db962;}
+
+  /* ALERT */
+  .alert{
+    padding:12px 16px;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:1px;
+    display:none;
+  }
+  .alert.error{background:rgba(229,62,62,0.1);border:1px solid #e53e3e;color:#e88;}
+  .alert.success{background:rgba(13,185,98,0.1);border:1px solid #0db962;color:#0db962;}
+  .alert.show{display:block;}
+
+  /* SUCCESS SCREEN */
+  .success-screen{
+    flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:32px;text-align:center;
+  }
+  .success-screen.show{display:flex;}
+  .success-icon{font-size:64px;color:#0db962;}
+  .success-title{font-size:24px;font-weight:700;letter-spacing:2px;color:#e8f4fd;}
+  .success-detail{font-size:13px;color:#4a9ede;letter-spacing:1px;line-height:1.8;}
+  .btn-done{
+    background:#0d3b6b;border:1px solid #1a6aaa;
+    color:#4a9ede;font-family:'Rajdhani',sans-serif;
+    font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    padding:14px 32px;border-radius:6px;cursor:pointer;margin-top:8px;
+  }
+
+  /* SECTION TITLE */
+  .section-title{font-size:13px;font-weight:700;letter-spacing:2px;color:#4a9ede;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid #1e2d3d;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">Booking Ruangan</div>
+    <div class="header-sub" id="header-date">—</div>
+  </div>
+  <button class="btn-back" onclick="goBack()">← Kembali</button>
+</div>
+
+<!-- MAIN FORM -->
+<div class="content" id="main-form">
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step active" id="step1"></div>
+    <div class="step" id="step2"></div>
+    <div class="step" id="step3"></div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <!-- STEP 1: Pilih ruangan -->
+  <div id="section-room">
+    <div class="section-title" style="margin-bottom:10px;">Pilih Ruangan</div>
+    <div class="room-grid" id="room-grid">
+      <div style="color:#2a4a6a;font-size:13px;">Loading...</div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Detail booking -->
+  <div id="section-detail">
+    <div class="section-title" style="margin-bottom:10px;">Detail Meeting</div>
+    <div class="form-group">
+      <div class="form-label">Nama Meeting</div>
+      <input class="form-input" type="text" id="inp-title" placeholder="Contoh: Sprint Planning" maxlength="100">
+    </div>
+    <div class="form-group" style="margin-top:12px;">
+      <div class="form-label">Tanggal</div>
+      <input class="form-input" type="date" id="inp-date">
+    </div>
+    <div class="time-row" style="margin-top:12px;">
+      <div class="form-group">
+        <div class="form-label">Mulai</div>
+        <input class="form-input" type="time" id="inp-start">
+      </div>
+      <div class="form-group">
+        <div class="form-label">Selesai</div>
+        <input class="form-input" type="time" id="inp-end">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: PIN -->
+  <div id="section-pin">
+    <div class="section-title" style="margin-bottom:10px;">Masukkan PIN</div>
+    <div class="pin-row" id="pin-dots">
+      <div class="pin-dot" id="pd0">—</div>
+      <div class="pin-dot" id="pd1">—</div>
+      <div class="pin-dot" id="pd2">—</div>
+      <div class="pin-dot" id="pd3">—</div>
+    </div>
+    <div class="numpad" style="margin-top:14px;">
+      <button class="num-btn" onclick="numPress('1')">1</button>
+      <button class="num-btn" onclick="numPress('2')">2</button>
+      <button class="num-btn" onclick="numPress('3')">3</button>
+      <button class="num-btn" onclick="numPress('4')">4</button>
+      <button class="num-btn" onclick="numPress('5')">5</button>
+      <button class="num-btn" onclick="numPress('6')">6</button>
+      <button class="num-btn" onclick="numPress('7')">7</button>
+      <button class="num-btn" onclick="numPress('8')">8</button>
+      <button class="num-btn" onclick="numPress('9')">9</button>
+      <button class="num-btn empty"></button>
+      <button class="num-btn" onclick="numPress('0')">0</button>
+      <button class="num-btn del" onclick="numDel()">⌫</button>
+    </div>
+  </div>
+
+  <button class="btn-submit" id="btn-submit" onclick="handleSubmit()">Konfirmasi Booking</button>
+
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="success-screen" id="success-screen">
+  <div class="success-icon">✓</div>
+  <div class="success-title">Booking Berhasil!</div>
+  <div class="success-detail" id="success-detail">—</div>
+  <button class="btn-done" onclick="resetForm()">Booking Lagi</button>
+  <button class="btn-done" style="background:transparent;border-color:#1e2d3d;color:#4a9ede;" onclick="goDisplay()">Lihat Jadwal</button>
+</div>
+
+<script>
+  const API = '';
+  const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+  let selectedRoom = null;
+  let pin = '';
+  let verifiedUser = null;
+  let rooms = [];
+
+  const roomId = new URLSearchParams(location.search).get('room') || 1;
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  async function init(){
+    const now = new Date();
+    document.getElementById('header-date').textContent =
+      `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+
+    // set default date = today, time = next full hour
+    const today = now.toISOString().slice(0,10);
+    document.getElementById('inp-date').value = today;
+    const nextH = now.getHours() + 1;
+    document.getElementById('inp-start').value = `${String(nextH).padStart(2,'0')}:00`;
+    document.getElementById('inp-end').value   = `${String(nextH+1).padStart(2,'0')}:00`;
+
+    await loadRooms();
+  }
+
+  async function loadRooms(){
+    try{
+      const r = await fetch(`${API}/api/rooms`);
+      rooms = await r.json();
+      const grid = document.getElementById('room-grid');
+      grid.innerHTML = rooms.map(room=>`
+        <div class="room-card" id="rc-${room.id}" onclick="selectRoom(${room.id})">
+          <div class="room-card-name">${room.name}</div>
+          <div class="room-card-meta">${room.location} · ${room.capacity} PAX</div>
+        </div>
+      `).join('');
+
+      // auto-select room from URL param
+      if(roomId) selectRoom(parseInt(roomId));
+    }catch(e){
+      document.getElementById('room-grid').innerHTML =
+        '<div style="color:#e53e3e;font-size:13px;">Gagal load ruangan</div>';
+    }
+  }
+
+  function selectRoom(id){
+    selectedRoom = id;
+    document.querySelectorAll('.room-card').forEach(c=>c.classList.remove('selected'));
+    const el = document.getElementById(`rc-${id}`);
+    if(el) el.classList.add('selected');
+    updateSteps();
+  }
+
+  // ── PIN ──────────────────────────────────────────────────────────────────
+  function numPress(n){
+    if(pin.length >= 4) return;
+    pin += n;
+    updatePinDots();
+    if(pin.length === 4) setTimeout(handleSubmit, 300);
+  }
+
+  function numDel(){
+    pin = pin.slice(0,-1);
+    updatePinDots();
+  }
+
+  function updatePinDots(){
+    for(let i=0;i<4;i++){
+      const d = document.getElementById(`pd${i}`);
+      if(i < pin.length){
+        d.textContent = '●';
+        d.classList.add('filled');
+      } else {
+        d.textContent = '—';
+        d.classList.remove('filled');
+      }
+    }
+  }
+
+  // ── Steps ────────────────────────────────────────────────────────────────
+  function updateSteps(){
+    const hasRoom   = selectedRoom !== null;
+    const hasDetail = document.getElementById('inp-title').value.trim() !== '';
+    document.getElementById('step1').className = 'step ' + (hasRoom ? 'done' : 'active');
+    document.getElementById('step2').className = 'step ' + (hasDetail ? 'done' : hasRoom ? 'active' : '');
+    document.getElementById('step3').className = 'step ' + (pin.length>0 ? 'active' : '');
+  }
+
+  document.getElementById('inp-title').addEventListener('input', updateSteps);
+
+  // ── Submit ───────────────────────────────────────────────────────────────
+  async function handleSubmit(){
+    hideAlert();
+
+    const title = document.getElementById('inp-title').value.trim();
+    const date  = document.getElementById('inp-date').value;
+    const start = document.getElementById('inp-start').value;
+    const end   = document.getElementById('inp-end').value;
+
+    if(!selectedRoom){ showAlert('Pilih ruangan terlebih dahulu', 'error'); return; }
+    if(!title)        { showAlert('Nama meeting wajib diisi', 'error'); return; }
+    if(!date)         { showAlert('Tanggal wajib diisi', 'error'); return; }
+    if(!start||!end)  { showAlert('Jam mulai dan selesai wajib diisi', 'error'); return; }
+    if(start >= end)  { showAlert('Jam selesai harus lebih dari jam mulai', 'error'); return; }
+    if(pin.length < 4){ showAlert('Masukkan PIN 4 digit', 'error'); return; }
+
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+
+    try{
+      // verify PIN
+      const vr = await fetch(`${API}/api/verify-pin`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({pin})
+      });
+      if(!vr.ok){ showAlert('PIN salah, coba lagi', 'error'); pin=''; updatePinDots(); btn.disabled=false; btn.textContent='Konfirmasi Booking'; return; }
+      verifiedUser = await vr.json();
+
+      // create booking
+      const br = await fetch(`${API}/api/bookings`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          room_id:    selectedRoom,
+          user_id:    verifiedUser.id,
+          title, date,
+          start_time: start + ':00',
+          end_time:   end   + ':00',
+        })
+      });
+
+      if(br.status === 409){ showAlert('Jadwal bentrok dengan booking lain!', 'error'); btn.disabled=false; btn.textContent='Konfirmasi Booking'; pin=''; updatePinDots(); return; }
+      if(!br.ok){ showAlert('Gagal membuat booking, coba lagi', 'error'); btn.disabled=false; btn.textContent='Konfirmasi Booking'; return; }
+
+      const booking = await br.json();
+      showSuccess(booking);
+
+    }catch(e){
+      showAlert('Koneksi gagal, periksa jaringan', 'error');
+      btn.disabled=false;
+      btn.textContent='Konfirmasi Booking';
+    }
+  }
+
+  function showSuccess(booking){
+    const room = rooms.find(r=>r.id===booking.room_id);
+    document.getElementById('success-detail').innerHTML =
+      `${room?.name || 'Ruangan'}<br>
+       ${booking.title}<br>
+       ${booking.date} · ${booking.start_time.slice(0,5)} – ${booking.end_time.slice(0,5)}<br>
+       Oleh: ${verifiedUser.name}`;
+    document.getElementById('main-form').style.display = 'none';
+    document.getElementById('success-screen').classList.add('show');
+  }
+
+  function showAlert(msg, type){
+    const a = document.getElementById('alert');
+    a.textContent = msg;
+    a.className = `alert ${type} show`;
+  }
+  function hideAlert(){ document.getElementById('alert').className = 'alert'; }
+
+  function resetForm(){
+    pin=''; updatePinDots();
+    document.getElementById('inp-title').value='';
+    document.getElementById('btn-submit').disabled=false;
+    document.getElementById('btn-submit').textContent='Konfirmasi Booking';
+    document.getElementById('success-screen').classList.remove('show');
+    document.getElementById('main-form').style.display='flex';
+    hideAlert();
+    updateSteps();
+  }
+
+  function goBack(){
+    const room = new URLSearchParams(location.search).get('room') || 1;
+    window.location.href = `/?room=${room}`;
+  }
+
+  function goDisplay(){
+    const room = new URLSearchParams(location.search).get('room') || 1;
+    window.location.href = `/?room=${room}`;
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1024, initial-scale=1.0">
+<title>Room Display</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+
+  body{
+    width:1024px;height:600px;overflow:hidden;
+    background:#0a0d10;
+    font-family:'Rajdhani',sans-serif;
+    color:#c8d6e5;
+    display:flex;flex-direction:column;
+  }
+
+  .scanline{
+    position:fixed;inset:0;pointer-events:none;z-index:100;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  }
+
+  /* HEADER */
+  .header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 24px 8px;
+    border-bottom:1px solid #1e2d3d;
+    background:#0d1117;flex-shrink:0;
+  }
+  .room-name{font-size:26px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#e8f4fd;}
+  .room-meta{font-size:11px;color:#2a4a6a;letter-spacing:1px;margin-top:2px;}
+
+  .status-badge{
+    display:flex;align-items:center;gap:8px;
+    padding:6px 16px;border-radius:4px;
+    font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border:1px solid;
+    transition:all 0.4s;
+  }
+  .s-available{background:rgba(13,185,98,0.1);border-color:#0db962;color:#0db962;}
+  .s-occupied {background:rgba(229,62,62,0.1); border-color:#e53e3e;color:#e53e3e;}
+  .s-upcoming {background:rgba(237,137,54,0.1); border-color:#ed8936;color:#ed8936;}
+
+  .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.5s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+
+  .clock-block{text-align:right;}
+  .live-clock{font-family:'Share Tech Mono',monospace;font-size:28px;color:#4a9ede;letter-spacing:2px;}
+  .live-date{font-size:11px;color:#2a4a6a;letter-spacing:1px;}
+
+  /* BODY */
+  .body{display:flex;flex:1;overflow:hidden;}
+
+  /* TIME COL */
+  .time-col{
+    width:96px;flex-shrink:0;
+    background:#0d1117;border-right:1px solid #1e2d3d;
+    display:flex;flex-direction:column;
+  }
+  .col-label{
+    font-size:9px;letter-spacing:1px;color:#1e3a52;text-align:center;
+    padding:5px 0 4px;border-bottom:1px solid #131c27;text-transform:uppercase;
+  }
+  .time-slots{flex:1;display:flex;flex-direction:column;}
+  .time-slot{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    font-family:'Share Tech Mono',monospace;font-size:11px;color:#1e3a52;
+    border-bottom:1px solid #0f1820;position:relative;transition:color 0.3s;
+  }
+  .time-slot.active{color:#0db962;}
+  .time-slot.active::after{content:'';position:absolute;right:0;width:3px;height:100%;background:#0db962;opacity:0.7;}
+  .time-slot.has-event{color:#3a6ea8;}
+
+  /* SCHEDULE COL */
+  .sched-col{flex:1;display:flex;flex-direction:column;border-right:1px solid #1e2d3d;}
+  .sched-slots{flex:1;display:flex;flex-direction:column;padding:4px 8px;gap:3px;overflow:hidden;}
+  .sched-item{
+    flex:1;display:flex;align-items:center;
+    border-radius:4px;padding:0 12px;border-left:3px solid;
+    font-size:13px;font-weight:600;letter-spacing:0.5px;
+    position:relative;overflow:hidden;cursor:default;
+  }
+  .sched-item::before{content:'';position:absolute;inset:0;opacity:0.06;background:currentColor;}
+  .sched-item.empty{border-left-color:#1a2535;color:#1e3a52;font-size:11px;font-weight:400;letter-spacing:1px;text-transform:uppercase;}
+  .sched-item.occupied{border-left-color:#e53e3e;color:#e88;}
+  .sched-item.upcoming{border-left-color:#ed8936;color:#edaa78;}
+  .sched-item.done{border-left-color:#1a2535;color:#1e3a52;}
+  .dot-live{width:6px;height:6px;border-radius:50%;background:#e53e3e;margin-right:8px;flex-shrink:0;animation:pulse 1s ease-in-out infinite;}
+  .meeting-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* PIC COL */
+  .pic-col{width:190px;flex-shrink:0;background:#0d1117;display:flex;flex-direction:column;}
+  .pic-slots{flex:1;display:flex;flex-direction:column;padding:4px 8px;gap:3px;overflow:hidden;}
+  .pic-item{flex:1;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:4px;}
+  .avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;}
+  .pic-name{font-size:12px;font-weight:500;color:#6a8ba8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pic-name.active{color:#c8d6e5;}
+  .pic-name.empty{color:#1a2535;font-style:italic;font-size:11px;}
+
+  /* FOOTER */
+  .footer{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:5px 24px;background:#0d1117;border-top:1px solid #1e2d3d;flex-shrink:0;
+  }
+  .footer-tag{font-size:10px;letter-spacing:2px;color:#1a2535;text-transform:uppercase;}
+  .cap-tag{font-size:10px;color:#2a4a6a;letter-spacing:1px;}
+  .cap-tag span{color:#4a9ede;font-weight:700;}
+  .next-info{font-size:10px;color:#2a4a6a;letter-spacing:1px;}
+  .next-info span{color:#ed8936;font-weight:700;}
+
+  /* BOOK BUTTON */
+  .btn-book{
+    position:fixed;bottom:36px;right:24px;z-index:50;
+    background:#0d3b6b;border:1px solid #1a6aaa;
+    color:#4a9ede;font-family:'Rajdhani',sans-serif;
+    font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    padding:10px 20px;border-radius:4px;cursor:pointer;
+    transition:all 0.2s;
+  }
+  .btn-book:hover{background:#1a5a99;color:#e8f4fd;}
+
+  /* ERROR STATE */
+  .error-msg{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    font-family:'Share Tech Mono',monospace;font-size:13px;color:#e53e3e;letter-spacing:2px;
+  }
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<div class="header">
+  <div>
+    <div class="room-name" id="room-name">LOADING...</div>
+    <div class="room-meta" id="room-meta">—</div>
+  </div>
+  <div class="status-badge s-available" id="status-badge">
+    <div class="pulse"></div>
+    <span id="status-text">—</span>
+  </div>
+  <div class="clock-block">
+    <div class="live-clock" id="live-clock">--:--:--</div>
+    <div class="live-date"  id="live-date">--</div>
+  </div>
+</div>
+
+<div class="body">
+  <div class="time-col">
+    <div class="col-label">WAKTU</div>
+    <div class="time-slots" id="time-col"></div>
+  </div>
+  <div class="sched-col">
+    <div class="col-label">NAMA MEETING</div>
+    <div class="sched-slots" id="sched-col"></div>
+  </div>
+  <div class="pic-col">
+    <div class="col-label">PIC / ORGANIZER</div>
+    <div class="pic-slots" id="pic-col"></div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-tag">ROOM BOOKING SYSTEM · v1.0</div>
+  <div class="cap-tag" id="cap-tag">KAPASITAS: <span>—</span></div>
+  <div class="next-info" id="next-info">NEXT: <span>—</span></div>
+</div>
+
+<button class="btn-book" onclick="window.location.href='/booking?room='+ROOM_ID">+ BOOKING</button>
+
+<script>
+  const ROOM_ID  = new URLSearchParams(location.search).get('room') || 1;
+  const API_BASE = '';
+
+  const DAYS   = ['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+  const MONTHS = ['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES'];
+  const COLORS  = ['#4a9ede','#0db962','#ed8936','#a78bfa','#f472b6','#34d399','#fb923c'];
+
+  let roomData    = null;
+  let bookingData = [];
+  let colorMap    = {};
+
+  function nowMin(){
+    const n=new Date();return n.getHours()*60+n.getMinutes();
+  }
+  function toMin(t){
+    const [h,m]=t.split(':').map(Number);return h*60+m;
+  }
+  function initials(name){
+    return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  }
+  function colorFor(name){
+    if(!colorMap[name]){
+      const idx=Object.keys(colorMap).length%COLORS.length;
+      colorMap[name]=COLORS[idx];
+    }
+    return colorMap[name];
+  }
+
+  function updateClock(){
+    const now=new Date();
+    const hh=String(now.getHours()).padStart(2,'0');
+    const mm=String(now.getMinutes()).padStart(2,'0');
+    const ss=String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('live-clock').textContent=`${hh}:${mm}:${ss}`;
+    document.getElementById('live-date').textContent=
+      `${DAYS[now.getDay()]} · ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  }
+
+  function buildSlots(){
+    // generate time slots 07:00 - 18:00 per jam
+    const slots=[];
+    for(let h=7;h<18;h++){
+      const label=`${String(h).padStart(2,'0')}:00`;
+      const endLabel=`${String(h+1).padStart(2,'0')}:00`;
+      // find booking that overlaps this hour
+      const booking = bookingData.find(b=>{
+        const bs=toMin(b.start_time);
+        const be=toMin(b.end_time);
+        return bs < (h+1)*60 && be > h*60;
+      });
+      slots.push({label, endLabel, booking});
+    }
+    return slots;
+  }
+
+  function renderSchedule(){
+    const nm=nowMin();
+    const slots=buildSlots();
+
+    let timeHTML='', schedHTML='', picHTML='';
+    let overallStatus='available';
+    let nextBooking=null;
+
+    slots.forEach(slot=>{
+      const h=parseInt(slot.label);
+      const slotStart=h*60;
+      const slotEnd=(h+1)*60;
+      const isCurrent=nm>=slotStart&&nm<slotEnd;
+      const b=slot.booking;
+
+      // determine booking status
+      let bStatus='empty';
+      if(b){
+        const bs=toMin(b.start_time);
+        const be=toMin(b.end_time);
+        if(nm>=bs&&nm<be){ bStatus='occupied'; overallStatus='occupied'; }
+        else if(nm<bs){ bStatus='upcoming'; if(!nextBooking)nextBooking=b; }
+        else bStatus='done';
+      }
+
+      // time col
+      const timeClass=isCurrent?'time-slot active':(b&&bStatus!=='done'?'time-slot has-event':'time-slot');
+      timeHTML+=`<div class="${timeClass}">${slot.label}–${slot.endLabel.slice(0,5)}</div>`;
+
+      // sched col
+      if(!b){
+        schedHTML+=`<div class="sched-item empty"><span class="meeting-title">— tidak ada booking —</span></div>`;
+        picHTML+=`<div class="pic-item"><span class="pic-name empty">—</span></div>`;
+      } else {
+        const dot=bStatus==='occupied'?'<div class="dot-live"></div>':'';
+        schedHTML+=`<div class="sched-item ${bStatus}">${dot}<span class="meeting-title">${b.title}</span></div>`;
+        const clr=colorFor(b.user.name);
+        const bg=clr+'22';
+        picHTML+=`<div class="pic-item">
+          <div class="avatar" style="background:${bg};color:${clr};border:1px solid ${clr}44">${initials(b.user.name)}</div>
+          <span class="pic-name ${bStatus==='done'?'':'active'}">${b.user.name}</span>
+        </div>`;
+      }
+    });
+
+    document.getElementById('time-col').innerHTML=timeHTML;
+    document.getElementById('sched-col').innerHTML=schedHTML;
+    document.getElementById('pic-col').innerHTML=picHTML;
+
+    // status badge
+    const badge=document.getElementById('status-badge');
+    const txt=document.getElementById('status-text');
+    badge.className='status-badge';
+    if(overallStatus==='occupied'){badge.classList.add('s-occupied');txt.textContent='SEDANG DIPAKAI';}
+    else if(nextBooking){badge.classList.add('s-upcoming');txt.textContent='SEGERA DIPAKAI';}
+    else{badge.classList.add('s-available');txt.textContent='TERSEDIA';}
+
+    // next info
+    const ni=document.getElementById('next-info');
+    if(nextBooking){
+      ni.innerHTML=`NEXT: <span>${nextBooking.title} · ${nextBooking.start_time.slice(0,5)}</span>`;
+    } else {
+      ni.innerHTML=`NEXT: <span>Tidak ada meeting berikutnya</span>`;
+    }
+  }
+
+  async function fetchRoom(){
+    try{
+      const r=await fetch(`${API_BASE}/api/rooms/${ROOM_ID}`);
+      roomData=await r.json();
+      document.getElementById('room-name').textContent=roomData.name.toUpperCase();
+      document.getElementById('room-meta').textContent=
+        `${roomData.location.toUpperCase()} · KAPASITAS ${roomData.capacity} PAX · ID: RM-${String(ROOM_ID).padStart(3,'0')}`;
+      document.getElementById('cap-tag').innerHTML=
+        `KAPASITAS: <span>${roomData.capacity} PAX</span>`;
+    }catch(e){
+      document.getElementById('room-name').textContent='CONNECTION ERROR';
+    }
+  }
+
+  async function fetchBookings(){
+    try{
+      const today=new Date().toISOString().slice(0,10);
+      const r=await fetch(`${API_BASE}/api/bookings?room_id=${ROOM_ID}&date=${today}`);
+      bookingData=await r.json();
+      renderSchedule();
+    }catch(e){
+      console.error('Failed to fetch bookings',e);
+    }
+  }
+
+  async function init(){
+    await fetchRoom();
+    await fetchBookings();
+  }
+
+  // tick every second, refetch bookings every 30s
+  updateClock();
+  setInterval(updateClock,1000);
+  setInterval(renderSchedule,1000);
+  setInterval(fetchBookings,30000);
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1024, initial-scale=1.0">
+  <title>Room Booking Monitor — PT. Trafoindo Prima Perkasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red:        #c0392b;
+      --red-bright: #e74c3c;
+      --red-dim:    rgba(192,57,43,0.18);
+      --red-border: rgba(192,57,43,0.28);
+      --orange:     #e67e22;
+      --orange-dim: rgba(230,126,34,0.12);
+      --green:      #27ae60;
+      --bg:         #080808;
+      --surface:    #111111;
+      --surface2:   #161616;
+      --surface3:   #1c1c1c;
+      --border:     #1e1e1e;
+      --border2:    #252525;
+      --text:       #f0f0f0;
+      --text-dim:   #888888;
+      --text-mute:  #444444;
+      --text-ghost: #2a2a2a;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    html, body {
+      width: 1024px;
+      height: 600px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .screen {
+      font-family: 'Barlow', sans-serif;
+      width: 1024px;
+      height: 600px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Scanline subtle */
+    .screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.035) 3px, rgba(0,0,0,0.035) 4px
+      );
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    /* ═══ TOP BAR ════════════════════════════════════ */
+    .top-bar {
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      height: 68px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+
+    .top-bar::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--red);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-mark {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      mix-blend-mode: screen;
+    }
+
+    .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+
+    .brand-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 17px; font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 9px; font-weight: 700;
+      color: var(--red);
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .top-divider {
+      width: 1px; height: 28px;
+      background: var(--border2);
+    }
+
+    .system-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .system-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: #2ecc71;
+      box-shadow: 0 0 5px rgba(46,204,113,0.6);
+      animation: sysPulse 2.5s ease-in-out infinite;
+    }
+
+    @keyframes sysPulse {
+      0%,100% { opacity:1; }
+      50%      { opacity:0.5; }
+    }
+
+    .system-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 700;
+      color: #555;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ── WiFi Setup Button ── */
+    .btn-wifi {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      padding: 6px 11px;
+      cursor: pointer;
+      font-family: 'Barlow', sans-serif;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.2px;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-wifi:hover {
+      border-color: var(--red-border);
+      color: #ccc;
+      background: var(--red-dim);
+    }
+
+    .btn-wifi.loading {
+      border-color: var(--red);
+      color: var(--red-bright);
+      pointer-events: none;
+    }
+
+    .btn-wifi.loading .wifi-icon {
+      animation: wifiSpin 0.7s linear infinite;
+    }
+
+    .btn-wifi.connected {
+      border-color: rgba(46,204,113,0.4);
+      color: #2ecc71;
+    }
+
+    @keyframes wifiSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .wifi-icon { flex-shrink: 0; }
+    .wifi-label { white-space: nowrap; }
+
+    /* ── WiFi Setup Modal ── */
+    .wifi-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+      animation: fadeIn 0.15s ease both;
+    }
+
+    .wifi-modal-overlay.open { display: flex; }
+
+    .wifi-modal {
+      background: var(--surface);
+      border: 1px solid var(--red-border);
+      border-radius: 10px;
+      width: 460px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(192,57,43,0.1);
+      animation: modalSlide 0.2s ease both;
+    }
+
+    @keyframes modalSlide {
+      from { opacity:0; transform:translateY(-12px) scale(0.97); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+
+    .wifi-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+      position: relative;
+    }
+
+    .wifi-modal-header::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--red);
+    }
+
+    .wifi-modal-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wifi-modal-title-text {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 15px; font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .wifi-modal-close {
+      background: none;
+      border: 1px solid var(--border2);
+      border-radius: 4px;
+      color: var(--text-dim);
+      cursor: pointer;
+      padding: 4px 8px;
+      font-size: 11px; font-weight: 600;
+      font-family: 'Barlow', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .wifi-modal-close:hover {
+      border-color: var(--red-border);
+      color: #ccc;
+      background: var(--red-dim);
+    }
+
+    .wifi-modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .wifi-modal-body::-webkit-scrollbar { width: 4px; }
+    .wifi-modal-body::-webkit-scrollbar-track { background: transparent; }
+    .wifi-modal-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* Daftar WiFi */
+    .wifi-list-label {
+      font-size: 9px; font-weight: 700;
+      color: var(--text-mute);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .wifi-list {
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      overflow: hidden;
+      max-height: 130px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+      background: var(--surface2);
+    }
+
+    .wifi-list::-webkit-scrollbar { width: 4px; }
+    .wifi-list::-webkit-scrollbar-track { background: transparent; }
+    .wifi-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    .wifi-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+    }
+
+    .wifi-item:last-child { border-bottom: none; }
+
+    .wifi-item:hover { background: rgba(255,255,255,0.04); }
+
+    .wifi-item.selected {
+      background: var(--red-dim);
+      border-left: 2px solid var(--red);
+    }
+
+    .wifi-item-name {
+      flex: 1;
+      font-size: 12px; font-weight: 500;
+      color: var(--text);
+    }
+
+    .wifi-item.selected .wifi-item-name { color: #ffaaaa; }
+
+    .wifi-item-check {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .wifi-item.selected .wifi-item-check {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    .wifi-scanning {
+      padding: 20px;
+      text-align: center;
+      color: var(--text-mute);
+      font-size: 12px;
+    }
+
+    .wifi-scanning-spinner {
+      width: 20px; height: 20px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: wifiSpin 0.7s linear infinite;
+      margin: 0 auto 8px;
+    }
+
+    /* Password input */
+    .wifi-pass-label {
+      font-size: 9px; font-weight: 700;
+      color: var(--text-mute);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .wifi-pass-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .wifi-pass-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      padding: 9px 38px 9px 12px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .wifi-pass-input:focus { border-color: var(--red-border); }
+    .wifi-pass-input::placeholder { color: var(--text-mute); }
+
+    .wifi-pass-toggle {
+      position: absolute;
+      right: 10px; top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-mute);
+      padding: 2px;
+    }
+
+    .wifi-pass-toggle:hover { color: var(--text-dim); }
+
+    /* Virtual Keyboard */
+    .virtual-keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      border-radius: 8px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .key-btn {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Barlow', sans-serif;
+      transition: background 0.1s, border-color 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      user-select: none;
+    }
+
+    .key-btn:hover { background: #252525; border-color: #333; }
+    .key-btn:active { background: var(--red); border-color: var(--red); color: #fff; }
+
+    .key-btn.func {
+      background: #222;
+      border-color: #2e2e2e;
+      color: var(--red-bright);
+      font-size: 13px;
+    }
+
+    .key-btn.func:hover { background: #2a2a2a; }
+    .key-btn.func:active { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .key-btn.active-caps {
+      background: var(--red) !important;
+      border-color: var(--red) !important;
+      color: #fff !important;
+    }
+
+    .key-space { flex: 3; }
+
+    /* Modal footer buttons */
+    .wifi-modal-footer {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface2);
+      flex-shrink: 0;
+    }
+
+    .wifi-btn-cancel {
+      background: none;
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 8px 16px;
+      color: var(--text-dim);
+      font-family: 'Barlow', sans-serif;
+      font-size: 11px; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .wifi-btn-cancel:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .wifi-btn-connect {
+      background: var(--red);
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 8px 20px;
+      color: #fff;
+      font-family: 'Barlow', sans-serif;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wifi-btn-connect:hover { background: var(--red-bright); }
+    .wifi-btn-connect:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wifi-status-msg {
+      font-size: 11px;
+      padding: 7px 10px;
+      border-radius: 5px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .wifi-status-msg.error {
+      display: block;
+      background: rgba(192,57,43,0.12);
+      border: 1px solid var(--red-border);
+      color: #ff9990;
+    }
+
+    .wifi-status-msg.success {
+      display: block;
+      background: rgba(46,204,113,0.1);
+      border: 1px solid rgba(46,204,113,0.25);
+      color: #2ecc71;
+    }
+
+    .top-separator {
+      width: 1px; height: 28px;
+      background: var(--border2);
+    }
+
+    .date-main {
+      font-size: 10px;
+      color: #555;
+      font-weight: 600;
+      text-align: right;
+      letter-spacing: 0.3px;
+    }
+
+    .clock {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 36px; font-weight: 700;
+      color: var(--text);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    /* ═══ MAIN ════════════════════════════════════════ */
+    .main-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ═══ HERO PANEL ══════════════════════════════════ */
+    .hero-panel {
+      width: 385px;
+      background: #0c0403;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 20px 16px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      border-right: 1px solid #1a0a08;
+    }
+
+    .hero-slash {
+      position: absolute;
+      top: -40px; right: -30px;
+      width: 220px; height: 220px;
+      background: radial-gradient(circle, rgba(192,57,43,0.2) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero-vignette {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.45));
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(192,57,43,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192,57,43,0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+    }
+
+    /* Left red border stripe */
+    .hero-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--red) 0%, rgba(192,57,43,0.08) 100%);
+    }
+
+    .hero-top { position: relative; z-index: 1; }
+    .hero-bottom { position: relative; z-index: 1; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--red-dim);
+      border: 1px solid var(--red-border);
+      border-radius: 4px;
+      padding: 4px 10px;
+      width: fit-content;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--red-bright);
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.2; }
+    }
+
+    .status-label {
+      font-size: 9.5px; font-weight: 700;
+      color: #ff9990;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .room-name-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 600;
+      color: rgba(255,255,255,0.22);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-top: 14px;
+      margin-bottom: 2px;
+    }
+
+    .meeting-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 52px; font-weight: 800;
+      color: #fff;
+      line-height: 0.92;
+      letter-spacing: -2px;
+    }
+
+    .title-accent {
+      width: 36px; height: 3px;
+      background: var(--red);
+      border-radius: 2px;
+      margin-top: 8px;
+    }
+
+    .organizer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .organizer-avatar {
+      width: 22px; height: 22px;
+      border-radius: 3px;
+      background: rgba(192,57,43,0.25);
+      border: 1px solid rgba(192,57,43,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 8px; font-weight: 800;
+      color: #ffaaaa;
+    }
+
+    .organizer-text {
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.1px;
+    }
+
+    .duration-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      margin-bottom: 10px;
+    }
+
+    .dur-time {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22px; font-weight: 700;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: -0.5px;
+    }
+
+    .dur-arrow {
+      color: var(--red);
+      font-size: 14px;
+      opacity: 0.6;
+    }
+
+    .dur-remaining {
+      margin-left: auto;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 11px; font-weight: 600;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.2px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 6px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--red);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 1s linear;
+    }
+
+    /* ═══ RIGHT PANEL ═════════════════════════════════ */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .next-card {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .next-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--orange);
+    }
+
+    .next-card-body { flex: 1; padding-left: 4px; }
+
+    .next-label {
+      font-size: 8.5px; font-weight: 700;
+      color: var(--orange);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      opacity: 0.9;
+    }
+
+    .next-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 18px; font-weight: 700;
+      color: #e8e8e8;
+      letter-spacing: -0.2px;
+    }
+
+    .next-meta {
+      font-size: 10.5px;
+      color: #4a4a4a;
+      margin-top: 2px;
+    }
+
+    .next-countdown {
+      font-size: 10px;
+      color: rgba(230,126,34,0.7);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .next-time-badge {
+      background: rgba(230,126,34,0.1);
+      border: 1px solid rgba(230,126,34,0.28);
+      border-radius: 8px;
+      padding: 8px 16px;
+      text-align: center;
+      flex-shrink: 0;
+      min-width: 68px;
+    }
+
+    .next-time-val {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22px; font-weight: 700;
+      color: var(--orange);
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .next-time-sub {
+      font-size: 8px; font-weight: 700;
+      color: #4a3a20;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .schedule-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 18px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schedule-title {
+      font-size: 9px; font-weight: 700;
+      color: #4a4a4a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .schedule-count {
+      font-size: 9.5px; font-weight: 600;
+      color: #4a4a4a;
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 2px 9px;
+    }
+
+    .schedule-list {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .schedule-list::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 36px;
+      background: linear-gradient(transparent, var(--surface));
+      pointer-events: none;
+    }
+
+    .sched-item {
+      display: flex;
+      align-items: center;
+      padding: 9px 18px;
+      border-left: 2px solid transparent;
+      gap: 12px;
+      cursor: default;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .sched-item:hover {
+      background: rgba(255,255,255,0.018);
+      transform: translateX(2px);
+    }
+
+    .sched-item.done { opacity: 0.3; }
+    .sched-item.done .sched-name { text-decoration: line-through; text-decoration-color: var(--border2); }
+
+    .sched-item.current {
+      border-left-color: var(--red);
+      background: rgba(192,57,43,0.055);
+    }
+
+    .sched-item.upcoming {
+      border-left-color: rgba(230,126,34,0.35);
+    }
+
+    .sched-time {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 600;
+      color: #333;
+      min-width: 82px;
+    }
+
+    .sched-item.current  .sched-time { color: var(--red); }
+    .sched-item.upcoming .sched-time { color: rgba(230,126,34,0.6); }
+
+    .sched-content { flex: 1; min-width: 0; }
+
+    .sched-name {
+      font-size: 12px; font-weight: 500;
+      color: #4a4a4a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sched-item.current .sched-name { color: #d8d8d8; font-weight: 600; }
+
+    .sched-org {
+      font-size: 10px;
+      color: #333;
+      margin-top: 2px;
+    }
+
+    .sched-item.current .sched-org { color: rgba(192,57,43,0.45); }
+
+    .sched-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--border2);
+      flex-shrink: 0;
+    }
+
+    .sched-item.current  .sched-dot { background: var(--red); }
+    .sched-item.upcoming .sched-dot { background: rgba(230,126,34,0.4); }
+
+    /* ═══ BOTTOM BAR ══════════════════════════════════ */
+    .bottom-bar {
+      height: 44px;
+      background: #0d0d0d;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      flex-shrink: 0;
+    }
+
+    .availability-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #555;
+    }
+
+    .availability-info strong { color: #777; font-weight: 700; }
+    .avail-free {
+      color: rgba(46,204,113,0.65);
+      font-weight: 600;
+      background: rgba(46,204,113,0.07);
+      border: 1px solid rgba(46,204,113,0.15);
+      border-radius: 3px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+    }
+
+    .avail-dot { color: #2a2a2a; }
+
+    .bottom-center {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-chip {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 700;
+      color: #555;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      background: var(--surface3);
+      border: 1px solid var(--border2);
+      padding: 3px 10px;
+      border-radius: 4px;
+    }
+
+    .sep { color: var(--border2); }
+
+
+    @keyframes fadeIn {
+      from { opacity:0; transform:translateY(6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    .hero-top    { animation: fadeIn 0.4s ease both; }
+    .hero-bottom { animation: fadeIn 0.4s 0.1s ease both; }
+    .next-card   { animation: fadeIn 0.4s 0.05s ease both; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="top-left">
+        <div class="brand-logo">
+        <img class="logo-mark" src="/static/img/logo-trafoindo.jpg" alt="Logo">
+
+          <div class="brand-text">
+            <div class="brand-name">PT. Trafoindo</div>
+            <div class="brand-sub">Prima Perkasa</div>
+          </div>
+        </div>
+
+        <div class="top-divider"></div>
+
+        <div class="system-tag">
+          <div class="system-dot"></div>
+          <span class="system-label">Room Monitor</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <!-- WiFi Setup Button -->
+        <button class="btn-wifi" id="btnWifi" onclick="openWifiSetup()">
+          <svg class="wifi-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/>
+          </svg>
+          <span class="wifi-label" id="wifiLabel">Setup WiFi</span>
+        </button>
+
+        <!-- WiFi Setup Modal -->
+        <div class="wifi-modal-overlay" id="wifiModal">
+          <div class="wifi-modal">
+            <div class="wifi-modal-header">
+              <div class="wifi-modal-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="#c0392b"/>
+                </svg>
+                <span class="wifi-modal-title-text">Setup WiFi</span>
+              </div>
+              <button class="wifi-modal-close" onclick="closeWifiSetup()">✕ Tutup</button>
+            </div>
+
+            <div class="wifi-modal-body">
+              <div class="wifi-status-msg" id="wifiStatusMsg"></div>
+
+              <div class="wifi-list-label">Jaringan Tersedia</div>
+              <div class="wifi-list" id="wifiList">
+                <div class="wifi-scanning">
+                  <div class="wifi-scanning-spinner"></div>
+                  Memindai jaringan...
+                </div>
+              </div>
+
+              <div class="wifi-pass-label">Password</div>
+              <div class="wifi-pass-wrap">
+                <input class="wifi-pass-input" type="password" id="wifiPassword" placeholder="Masukkan password WiFi...">
+                <button class="wifi-pass-toggle" onclick="togglePasswordVisibility()" id="passToggleBtn" title="Tampilkan/Sembunyikan">
+                  <svg id="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Virtual Keyboard -->
+              <div class="virtual-keyboard" id="vKeyboard">
+                <!-- Row 1: Numbers -->
+                <div class="kb-row">
+                  <button type="button" onclick="appendKey('1')" class="key-btn">1</button>
+                  <button type="button" onclick="appendKey('2')" class="key-btn">2</button>
+                  <button type="button" onclick="appendKey('3')" class="key-btn">3</button>
+                  <button type="button" onclick="appendKey('4')" class="key-btn">4</button>
+                  <button type="button" onclick="appendKey('5')" class="key-btn">5</button>
+                  <button type="button" onclick="appendKey('6')" class="key-btn">6</button>
+                  <button type="button" onclick="appendKey('7')" class="key-btn">7</button>
+                  <button type="button" onclick="appendKey('8')" class="key-btn">8</button>
+                  <button type="button" onclick="appendKey('9')" class="key-btn">9</button>
+                  <button type="button" onclick="appendKey('0')" class="key-btn">0</button>
+                </div>
+                <!-- Row 2: Q–P -->
+                <div class="kb-row">
+                  <button type="button" class="key-btn char">q</button>
+                  <button type="button" class="key-btn char">w</button>
+                  <button type="button" class="key-btn char">e</button>
+                  <button type="button" class="key-btn char">r</button>
+                  <button type="button" class="key-btn char">t</button>
+                  <button type="button" class="key-btn char">y</button>
+                  <button type="button" class="key-btn char">u</button>
+                  <button type="button" class="key-btn char">i</button>
+                  <button type="button" class="key-btn char">o</button>
+                  <button type="button" class="key-btn char">p</button>
+                </div>
+                <!-- Row 3: A–L + Caps -->
+                <div class="kb-row">
+                  <button type="button" class="key-btn char">a</button>
+                  <button type="button" class="key-btn char">s</button>
+                  <button type="button" class="key-btn char">d</button>
+                  <button type="button" class="key-btn char">f</button>
+                  <button type="button" class="key-btn char">g</button>
+                  <button type="button" class="key-btn char">h</button>
+                  <button type="button" class="key-btn char">j</button>
+                  <button type="button" class="key-btn char">k</button>
+                  <button type="button" class="key-btn char">l</button>
+                  <button type="button" onclick="toggleCaps()" class="key-btn func" id="capsBtn" style="flex:1.4">⇧</button>
+                </div>
+                <!-- Row 4: Sym + Z–M + Backspace -->
+                <div class="kb-row">
+                  <button type="button" onclick="toggleSym()" class="key-btn func" id="symBtn" style="flex:1.4">?#+</button>
+                  <button type="button" class="key-btn char">z</button>
+                  <button type="button" class="key-btn char">x</button>
+                  <button type="button" class="key-btn char">c</button>
+                  <button type="button" class="key-btn char">v</button>
+                  <button type="button" class="key-btn char">b</button>
+                  <button type="button" class="key-btn char">n</button>
+                  <button type="button" class="key-btn char">m</button>
+                  <button type="button" onclick="appendKey('BACK')" class="key-btn func" style="flex:1.4">⌫</button>
+                </div>
+                <!-- Row 5: Space -->
+                <div class="kb-row">
+                  <button type="button" onclick="appendKey(' ')" class="key-btn key-space" style="font-size:10px;color:var(--text-mute);letter-spacing:1px">SPASI</button>
+                  <button type="button" onclick="appendKey('.')" class="key-btn" style="flex:0.8">.</button>
+                  <button type="button" onclick="appendKey('-')" class="key-btn" style="flex:0.8">-</button>
+                  <button type="button" onclick="appendKey('_')" class="key-btn" style="flex:0.8">_</button>
+                </div>
+              </div>
+
+            </div><!-- /wifi-modal-body -->
+
+            <div class="wifi-modal-footer">
+              <button class="wifi-btn-cancel" onclick="closeWifiSetup()">Batal</button>
+              <button class="wifi-btn-connect" id="btnConnect" onclick="submitWifi()" disabled>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Connect
+              </button>
+            </div>
+          </div><!-- /wifi-modal -->
+        </div><!-- /wifi-modal-overlay -->
+
+        <div class="top-separator"></div>
+        <div class="date-main" id="date">Jum, 11 Apr 2026</div>
+        <div class="clock" id="clock">09:37</div>
+      </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="main-area">
+
+      <!-- HERO PANEL -->
+      <div class="hero-panel">
+        <div class="hero-grid"></div>
+        <div class="hero-slash"></div>
+        <div class="hero-vignette"></div>
+
+        <div class="hero-top">
+          <div class="status-badge">
+            <div class="status-dot"></div>
+            <span class="status-label" id="statusLabel">Sedang Berlangsung</span>
+          </div>
+
+          <div class="room-name-label" id="roomName">Ruang Rapat — Lantai 2</div>
+          <div class="meeting-title" id="meetingTitle">Weekly<br>Meeting</div>
+          <div class="title-accent"></div>
+
+          <div class="organizer-row">
+            <div class="organizer-avatar" id="organizerAvatar">AH</div>
+            <div class="organizer-text" id="organizerText">Ahmad H. &nbsp;·&nbsp; Semua Divisi</div>
+          </div>
+        </div>
+
+        <div class="hero-bottom">
+          <div class="duration-row">
+            <span class="dur-time" id="startTime">09:00</span>
+            <span class="dur-arrow">→</span>
+            <span class="dur-time" id="endTime">10:00</span>
+            <span class="dur-remaining" id="remaining">sisa — mnt</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="right-panel">
+
+        <div class="next-card">
+          <div class="next-card-body">
+            <div class="next-label">Berikutnya</div>
+            <div class="next-title" id="nextTitle">Engineering Meeting</div>
+            <div class="next-meta" id="nextMeta">R&D · 45 menit</div>
+            <div class="next-countdown" id="nextCountdown">—</div>
+          </div>
+          <div class="next-time-badge">
+            <div class="next-time-val" id="nextTimeVal">10:15</div>
+            <div class="next-time-sub">Mulai</div>
+          </div>
+        </div>
+
+        <div class="schedule-header">
+          <div class="schedule-title">Jadwal Hari Ini</div>
+          <div class="schedule-count" id="schedCount">—</div>
+        </div>
+
+        <div class="schedule-list" id="scheduleList"></div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div class="bottom-bar">
+      <div class="availability-info">
+        Tersedia mulai <strong>10:00</strong>
+        <span class="avail-dot">·</span>
+        <span class="avail-free">Bebas 1j 15m</span>
+      </div>
+
+      <div class="bottom-center">
+        <span class="info-chip">Lantai 2</span>
+        <span class="sep">·</span>
+        <span class="info-chip">10 Orang</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════
+       STATE — diisi dari API, bukan dari jam sekarang
+    ═══════════════════════════════════════════════════ */
+    let meetingStart     = { h: 9,  m: 0  };
+    let meetingEnd       = { h: 10, m: 0  };
+    let nextMeetingStart = { h: 10, m: 15 };
+
+    function parseHHMM(str) {
+      // "09:00" → { h:9, m:0 }
+      if (!str || !str.includes(':')) return null;
+      const [hStr, mStr] = str.split(':');
+      const h = parseInt(hStr, 10);
+      const m = parseInt(mStr, 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return { h, m };
+    }
+
+    /* ═══ FETCH JADWAL ══════════════════════════════════
+       Struktur JSON dari /api/jadwal yang diharapkan:
+       {
+         status: "Sedang Berlangsung",
+         room_name: "Ruang Rapat — Lantai 2",
+         meeting_title: "Weekly<br>Meeting",
+         organizer: "Ahmad H. · Semua Divisi",
+         start_time: "09:00",    ← WAJIB — jam mulai rapat aktif
+         end_time:   "10:00",    ← WAJIB — jam selesai rapat aktif
+         next_meeting: {
+           nama:   "Engineering Meeting",
+           divisi: "R&D · 45 menit",
+           jam:    "10:15"
+         },
+         jadwal_harian: [
+           { waktu:"08:00–09:00", nama:"...", divisi:"...", status:"done" },
+           { waktu:"09:00–10:00", nama:"...", divisi:"...", status:"current" },
+           ...
+         ]
+       }
+    ═══════════════════════════════════════════════════ */
+    async function fetchJadwal() {
+      try {
+        const res  = await fetch('/api/jadwal');
+        const data = await res.json();
+
+        // Hero panel
+        if (data.status)        document.getElementById('statusLabel').textContent = data.status;
+        if (data.room_name)     document.getElementById('roomName').textContent    = data.room_name;
+        if (data.meeting_title) document.getElementById('meetingTitle').innerHTML  = data.meeting_title;
+        if (data.organizer)     document.getElementById('organizerText').innerHTML = data.organizer;
+
+        // Jam mulai & selesai dari API (bukan dihitung dari sekarang)
+        if (data.start_time) {
+          const s = parseHHMM(data.start_time);
+          if (s) meetingStart = s;
+          document.getElementById('startTime').textContent = data.start_time;
+        }
+        if (data.end_time) {
+          const e = parseHHMM(data.end_time);
+          if (e) meetingEnd = e;
+          document.getElementById('endTime').textContent = data.end_time;
+        }
+
+        // Next meeting
+        if (data.next_meeting) {
+          const nm = data.next_meeting;
+          if (nm.nama)   document.getElementById('nextTitle').textContent   = nm.nama;
+          if (nm.divisi) document.getElementById('nextMeta').textContent    = nm.divisi;
+          if (nm.jam)    document.getElementById('nextTimeVal').textContent = nm.jam;
+          if (nm.jam) {
+            const n = parseHHMM(nm.jam);
+            if (n) nextMeetingStart = n;
+          }
+        }
+
+        // Schedule list
+        const container = document.getElementById('scheduleList');
+        container.innerHTML = '';
+        if (Array.isArray(data.jadwal_harian)) {
+          document.getElementById('schedCount').textContent = data.jadwal_harian.length + ' sesi';
+          data.jadwal_harian.forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = `sched-item ${item.status || ''}`;
+            div.style.animation = `fadeIn 0.3s ${i * 0.04}s ease both`;
+            div.innerHTML = `
+              <div class="sched-time">${item.waktu}</div>
+              <div class="sched-content">
+                <div class="sched-name">${item.nama}</div>
+                <div class="sched-org">${item.divisi}</div>
+              </div>
+              <div class="sched-dot"></div>
+            `;
+            container.appendChild(div);
+          });
+        }
+
+      } catch (err) {
+        console.error('Gagal fetch jadwal:', err);
+      }
+
+      // Update hitungan setelah data masuk
+      updateProgress();
+      updateNextCountdown();
+    }
+
+    fetchJadwal();
+    setInterval(fetchJadwal, 10000);
+
+    /* ═══ CLOCK ═════════════════════════════════════ */
+    function updateClock() {
+      const now = new Date();
+      const hh  = String(now.getHours()).padStart(2, '0');
+      const mm  = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock').textContent = hh + ':' + mm;
+
+      const days   = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+      document.getElementById('date').textContent =
+        days[now.getDay()] + ', ' + now.getDate() + ' ' +
+        months[now.getMonth()] + ' ' + now.getFullYear();
+    }
+
+    /* ═══ PROGRESS & SISA WAKTU ══════════════════════
+       FIX: dihitung dari meetingStart & meetingEnd
+       yang datang dari API — bukan dari jam sekarang.
+       Contoh: start=09:00, end=10:00 → total=60 menit.
+       Elapsed = nowMins - startMins (bisa negatif/> total).
+    ═══════════════════════════════════════════════ */
+    function updateProgress() {
+      const now      = new Date();
+      const nowMins  = now.getHours() * 60 + now.getMinutes();
+      const startMin = meetingStart.h * 60 + meetingStart.m;
+      const endMin   = meetingEnd.h   * 60 + meetingEnd.m;
+      const totalMin = endMin - startMin;   // mis: 60 menit
+
+      if (totalMin <= 0) return;
+
+      const elapsed   = nowMins - startMin;  // menit sudah berjalan
+      const remaining = endMin  - nowMins;   // menit tersisa
+
+      // Progress bar
+      const pct = Math.min(100, Math.max(0, (elapsed / totalMin) * 100));
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      // Label sisa
+      const el = document.getElementById('remaining');
+      if (elapsed < 0) {
+        // Rapat belum mulai
+        el.textContent = 'mulai ' + Math.abs(elapsed) + ' mnt lagi';
+      } else if (remaining > 0) {
+        // Sedang berlangsung
+        if (remaining >= 60) {
+          const rh = Math.floor(remaining / 60);
+          const rm = remaining % 60;
+          el.textContent = 'sisa ' + rh + 'j ' + (rm > 0 ? rm + 'm' : '');
+        } else {
+          el.textContent = 'sisa ' + remaining + ' mnt';
+        }
+      } else {
+        el.textContent = 'selesai';
+      }
+    }
+
+    /* ═══ NEXT MEETING COUNTDOWN ══════════════════ */
+    function updateNextCountdown() {
+      const now     = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nextMin = nextMeetingStart.h * 60 + nextMeetingStart.m;
+      const diff    = nextMin - nowMins;
+      const el      = document.getElementById('nextCountdown');
+
+      if (diff > 0) {
+        const h = Math.floor(diff / 60);
+        const m = diff % 60;
+        el.textContent = 'mulai dalam ' + (h > 0 ? h + ' jam ' : '') + (m > 0 ? m + ' menit' : '');
+      } else if (diff === 0) {
+        el.textContent = 'mulai sekarang';
+      } else {
+        el.textContent = 'sedang berlangsung';
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 10000);
+    setInterval(updateProgress, 30000);
+    setInterval(updateNextCountdown, 60000);
+
+    // Inisialisasi tampilan keyboard pertama kali
+    updateKeyboard();
+
+    /* ═══ WIFI SETUP ════════════════════════════════ */
+    let selectedSsid = null;
+
+    async function openWifiSetup() {
+      const modal = document.getElementById('wifiModal');
+      modal.classList.add('open');
+      selectedSsid = null;
+      document.getElementById('wifiPassword').value = '';
+      document.getElementById('btnConnect').disabled = true;
+      showWifiStatus('', '');
+
+      // Scan WiFi
+      const listEl = document.getElementById('wifiList');
+      listEl.innerHTML = `
+        <div class="wifi-scanning">
+          <div class="wifi-scanning-spinner"></div>
+          Memindai jaringan...
+        </div>`;
+
+      try {
+        const res  = await fetch('/api/wifi-list');
+        const data = await res.json();
+
+        if (!data.ok || !data.ssids.length) {
+          listEl.innerHTML = `<div class="wifi-scanning" style="color:#555">Tidak ada jaringan ditemukan</div>`;
+          return;
+        }
+
+        listEl.innerHTML = '';
+        data.ssids.forEach(ssid => {
+          const item = document.createElement('div');
+          item.className = 'wifi-item';
+          item.innerHTML = `
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;color:var(--text-mute)">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/>
+            </svg>
+            <span class="wifi-item-name">${ssid}</span>
+            <div class="wifi-item-check"></div>`;
+          item.addEventListener('click', () => selectSsid(ssid, item));
+          listEl.appendChild(item);
+        });
+
+      } catch (err) {
+        listEl.innerHTML = `<div class="wifi-scanning" style="color:#c0392b">Gagal memindai jaringan</div>`;
+      }
+    }
+
+    function selectSsid(ssid, el) {
+      document.querySelectorAll('.wifi-item').forEach(i => i.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedSsid = ssid;
+      document.getElementById('btnConnect').disabled = false;
+      document.getElementById('wifiPassword').focus();
+      showWifiStatus('', '');
+    }
+
+    function closeWifiSetup() {
+      document.getElementById('wifiModal').classList.remove('open');
+      selectedSsid = null;
+    }
+
+    // Tutup modal kalau klik di luar
+    document.getElementById('wifiModal').addEventListener('click', function(e) {
+      if (e.target === this) closeWifiSetup();
+    });
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('wifiPassword');
+      const ico = document.getElementById('eyeIcon');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        ico.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+      } else {
+        inp.type = 'password';
+        ico.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+      }
+    }
+
+    let isCaps = false;
+    let isSymbols = false;
+
+    const charKeys = ['q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x','c','v','b','n','m'];
+    const symKeys  = ['!','@','#','$','%','^','&','*','(',')','-','_','=','+','[',']','{','}',';',':','\'','"',',','.','/','?'];
+
+    function updateKeyboard() {
+        const buttons = document.querySelectorAll('.key-btn.char');
+        buttons.forEach((btn, index) => {
+            if (isSymbols) {
+                const symbol = symKeys[index] || '';
+                btn.textContent = symbol;
+                btn.onclick = () => appendKey(symbol);
+            } else {
+                const char = charKeys[index];
+                const finalChar = isCaps ? char.toUpperCase() : char.toLowerCase();
+                btn.textContent = finalChar;
+                btn.onclick = () => appendKey(finalChar);
+            }
+        });
+    }
+
+    // Toggle Caps Lock
+    function toggleCaps() {
+        isCaps = !isCaps;
+        document.getElementById('capsBtn').classList.toggle('active-caps');
+        updateKeyboard(); // Refresh tampilan
+    }
+
+    // Toggle Simbol
+    function toggleSym() {
+        isSymbols = !isSymbols;
+        const btn = document.getElementById('symBtn');
+        btn.classList.toggle('active-caps');
+        btn.textContent = isSymbols ? 'abc' : '?#+';
+        updateKeyboard(); // Refresh tampilan
+    }
+
+    // Input ke Field Password
+    function appendKey(key) {
+        const input = document.getElementById('wifiPassword');
+        if (key === 'BACK') {
+            input.value = input.value.slice(0, -1);
+        } else {
+            // Karena updateKeyboard() udah ngirim karakter yang bener (gede/kecil),
+            // kita tinggal masukin aja tanpa perlu dicek lagi di sini.
+            input.value += key;
+        }
+        // Cek apakah tombol connect bisa nyala
+        document.getElementById('btnConnect').disabled = !selectedSsid;
+    }
+
+    function showWifiStatus(type, msg) {
+      const el = document.getElementById('wifiStatusMsg');
+      el.className = 'wifi-status-msg' + (type ? ' ' + type : '');
+      el.textContent = msg;
+    }
+
+    async function submitWifi() {
+      if (!selectedSsid) return;
+      const password = document.getElementById('wifiPassword').value;
+      const btn      = document.getElementById('btnConnect');
+      const label    = document.getElementById('wifiLabel');
+
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="animation:wifiSpin 0.7s linear infinite">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+        Menghubungkan...`;
+      showWifiStatus('', '');
+
+      try {
+        const res  = await fetch('/api/setup-wifi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssid: selectedSsid, password })
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          showWifiStatus('success', `✓ Tersambung ke "${selectedSsid}"`);
+          label.textContent = selectedSsid;
+          document.getElementById('btnWifi').classList.add('connected');
+          setTimeout(closeWifiSetup, 1800);
+        } else {
+          showWifiStatus('error', `✗ ${data.message || 'Koneksi gagal, coba lagi.'}`);
+          btn.disabled = false;
+          btn.innerHTML = `
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Connect`;
+        }
+      } catch (err) {
+        showWifiStatus('error', '✗ Gagal terhubung ke server.');
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Connect`;
+      }
+    }
+
+    // Enter key di password langsung connect
+    document.getElementById('wifiPassword').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !document.getElementById('btnConnect').disabled) submitWifi();
+    });
+
+  </script>
+</body>
+</html>

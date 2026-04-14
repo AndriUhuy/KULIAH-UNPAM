@@ -1,0 +1,531 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .monitor {
+    width: 100%;
+    aspect-ratio: 1024 / 600;
+    background: #0a0d10;
+    font-family: 'Rajdhani', sans-serif;
+    color: #c8d6e5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 8px;
+    position: relative;
+  }
+
+  .scanline {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px 8px;
+    border-bottom: 1px solid #1e2d3d;
+    background: #0d1117;
+    flex-shrink: 0;
+  }
+
+  .room-name {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #e8f4fd;
+  }
+
+  .room-meta {
+    font-size: 12px;
+    color: #4a6fa5;
+    letter-spacing: 1px;
+    margin-top: 1px;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid;
+    transition: all 0.3s;
+  }
+
+  .status-available {
+    background: rgba(13, 185, 98, 0.1);
+    border-color: #0db962;
+    color: #0db962;
+  }
+
+  .status-occupied {
+    background: rgba(229, 62, 62, 0.1);
+    border-color: #e53e3e;
+    color: #e53e3e;
+  }
+
+  .status-upcoming {
+    background: rgba(237, 137, 54, 0.1);
+    border-color: #ed8936;
+    color: #ed8936;
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .clock-block {
+    text-align: right;
+  }
+
+  .live-clock {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 28px;
+    color: #4a9ede;
+    letter-spacing: 2px;
+  }
+
+  .live-date {
+    font-size: 11px;
+    color: #3d5a78;
+    letter-spacing: 1px;
+    text-align: right;
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .timeline-col {
+    width: 90px;
+    flex-shrink: 0;
+    background: #0d1117;
+    border-right: 1px solid #1e2d3d;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .timeline-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #2a4a6a;
+    text-align: center;
+    padding: 6px 0 4px;
+    border-bottom: 1px solid #1a2535;
+    text-transform: uppercase;
+  }
+
+  .timeline-slots {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+  }
+
+  .time-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: #2a4a6a;
+    border-bottom: 1px solid #111820;
+    position: relative;
+    cursor: default;
+    transition: color 0.2s;
+  }
+
+  .time-slot.has-event {
+    color: #4a9ede;
+    font-weight: 600;
+  }
+
+  .time-slot.current-time {
+    color: #0db962;
+  }
+
+  .time-slot.current-time::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 3px;
+    height: 100%;
+    background: #0db962;
+    opacity: 0.6;
+  }
+
+  .schedule-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid #1e2d3d;
+  }
+
+  .schedule-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #2a4a6a;
+    text-align: center;
+    padding: 6px 0 4px;
+    border-bottom: 1px solid #1a2535;
+    text-transform: uppercase;
+    background: #0d1117;
+  }
+
+  .schedule-slots {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 8px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .schedule-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+    padding: 0 12px;
+    border-left: 3px solid;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .schedule-item::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background: currentColor;
+  }
+
+  .schedule-item.empty {
+    border-left-color: #1e2d3d;
+    color: #2a4a6a;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .schedule-item.occupied {
+    border-left-color: #e53e3e;
+    color: #e88;
+  }
+
+  .schedule-item.upcoming {
+    border-left-color: #ed8936;
+    color: #edaa78;
+  }
+
+  .schedule-item.done {
+    border-left-color: #2a4a6a;
+    color: #2a4a6a;
+  }
+
+  .meeting-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .current-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e53e3e;
+    margin-right: 8px;
+    flex-shrink: 0;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  .pic-col {
+    width: 180px;
+    flex-shrink: 0;
+    background: #0d1117;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pic-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: #2a4a6a;
+    text-align: center;
+    padding: 6px 0 4px;
+    border-bottom: 1px solid #1a2535;
+    text-transform: uppercase;
+  }
+
+  .pic-slots {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 8px;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .pic-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .pic-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0;
+    flex-shrink: 0;
+  }
+
+  .pic-name {
+    color: #6a8ba8;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pic-name.active {
+    color: #c8d6e5;
+  }
+
+  .pic-name.empty {
+    color: #1e2d3d;
+    font-style: italic;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 24px;
+    background: #0d1117;
+    border-top: 1px solid #1e2d3d;
+    flex-shrink: 0;
+  }
+
+  .footer-tag {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #1e2d3d;
+    text-transform: uppercase;
+  }
+
+  .cap-tag {
+    font-size: 10px;
+    color: #2a4a6a;
+    letter-spacing: 1px;
+  }
+
+  .cap-tag span {
+    color: #4a9ede;
+    font-weight: 600;
+  }
+
+  .next-meeting {
+    font-size: 10px;
+    color: #2a4a6a;
+    letter-spacing: 1px;
+  }
+
+  .next-meeting span {
+    color: #ed8936;
+    font-weight: 600;
+  }
+</style>
+
+<div class="monitor" id="monitor">
+  <div class="scanline"></div>
+
+  <div class="header">
+    <div>
+      <div class="room-name">MEETING ROOM A</div>
+      <div class="room-meta">FLOOR 3 · ENGINEERING WING · NODE: MRA-003</div>
+    </div>
+    <div id="status-badge" class="status-badge status-occupied">
+      <div class="pulse-dot"></div>
+      <span id="status-text">IN USE</span>
+    </div>
+    <div class="clock-block">
+      <div class="live-clock" id="live-clock">--:--:--</div>
+      <div class="live-date" id="live-date">--</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="timeline-col">
+      <div class="timeline-label">SCHEDULE</div>
+      <div class="timeline-slots" id="time-col"></div>
+    </div>
+
+    <div class="schedule-col">
+      <div class="schedule-label">MEETING TITLE</div>
+      <div class="schedule-slots" id="schedule-col"></div>
+    </div>
+
+    <div class="pic-col">
+      <div class="pic-label">PIC / ORGANIZER</div>
+      <div class="pic-slots" id="pic-col"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-tag">ROOM BOOKING SYSTEM · v1.0</div>
+    <div class="cap-tag">CAPACITY: <span>12 PAX</span></div>
+    <div class="next-meeting" id="next-info">NEXT: <span>Loading...</span></div>
+  </div>
+</div>
+
+<script>
+  const schedule = [
+    { time: "07:00", end: "08:00", title: null, pic: null },
+    { time: "08:00", end: "09:00", title: "Daily Standup", pic: "Budi Santoso", initials: "BS", color: "#0db962" },
+    { time: "09:00", end: "10:30", title: "Sprint Planning Q2", pic: "Rina Kusuma", initials: "RK", color: "#4a9ede" },
+    { time: "10:30", end: "12:00", title: "Vendor Review — PT Maju Jaya", pic: "Andri Uhuy", initials: "AU", color: "#ed8936" },
+    { time: "12:00", end: "13:00", title: null, pic: null },
+    { time: "13:00", end: "14:30", title: "System Architecture Discussion", pic: "Dian Pratiwi", initials: "DP", color: "#a78bfa" },
+    { time: "14:30", end: "15:30", title: "OEE Dashboard Presentation", pic: "Andri Uhuy", initials: "AU", color: "#ed8936" },
+    { time: "15:30", end: "17:00", title: null, pic: null },
+  ];
+
+  function getMinutes(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function getStatus(slot, nowMin) {
+    if (!slot.title) return 'empty';
+    const s = getMinutes(slot.time);
+    const e = getMinutes(slot.end);
+    if (nowMin >= s && nowMin < e) return 'occupied';
+    if (nowMin < s) return 'upcoming';
+    return 'done';
+  }
+
+  function render() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('live-clock').textContent = `${h}:${m}:${s}`;
+
+    const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+    const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    document.getElementById('live-date').textContent =
+      `${days[now.getDay()]} · ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    let timeHTML = '', schedHTML = '', picHTML = '';
+    let overallStatus = 'available';
+    let nextSlot = null;
+
+    schedule.forEach((slot, i) => {
+      const status = getStatus(slot, nowMin);
+      const isCurrent = status === 'occupied';
+      const isUp = status === 'upcoming';
+
+      if (isCurrent) overallStatus = 'occupied';
+      if (isUp && !nextSlot) nextSlot = slot;
+
+      const timeClass = isCurrent ? 'time-slot current-time has-event' :
+                        (slot.title && isUp) ? 'time-slot has-event' :
+                        slot.title ? 'time-slot' : 'time-slot';
+
+      timeHTML += `<div class="${timeClass}">${slot.time}–${slot.end.slice(0,5)}</div>`;
+
+      if (!slot.title) {
+        schedHTML += `<div class="schedule-item empty"><span class="meeting-name">— no booking —</span></div>`;
+        picHTML += `<div class="pic-item"><span class="pic-name empty">—</span></div>`;
+      } else {
+        const cls = isCurrent ? 'occupied' : isUp ? 'upcoming' : 'done';
+        const dot = isCurrent ? '<div class="current-indicator"></div>' : '';
+        schedHTML += `<div class="schedule-item ${cls}">${dot}<span class="meeting-name">${slot.title}</span></div>`;
+
+        const avgBg = slot.color + '22';
+        picHTML += `<div class="pic-item">
+          <div class="pic-avatar" style="background:${avgBg};color:${slot.color};border:1px solid ${slot.color}44">${slot.initials}</div>
+          <span class="pic-name ${cls === 'done' ? '' : 'active'}">${slot.pic}</span>
+        </div>`;
+      }
+    });
+
+    document.getElementById('time-col').innerHTML = timeHTML;
+    document.getElementById('schedule-col').innerHTML = schedHTML;
+    document.getElementById('pic-col').innerHTML = picHTML;
+
+    const badge = document.getElementById('status-badge');
+    const txt = document.getElementById('status-text');
+    badge.className = 'status-badge';
+
+    if (overallStatus === 'occupied') {
+      badge.classList.add('status-occupied');
+      txt.textContent = 'IN USE';
+    } else if (nextSlot) {
+      badge.classList.add('status-upcoming');
+      txt.textContent = 'UPCOMING';
+    } else {
+      badge.classList.add('status-available');
+      txt.textContent = 'AVAILABLE';
+    }
+
+    const nextInfo = document.getElementById('next-info');
+    if (nextSlot) {
+      nextInfo.innerHTML = `NEXT: <span>${nextSlot.title} · ${nextSlot.time}</span>`;
+    } else {
+      nextInfo.innerHTML = `NEXT: <span>No more meetings today</span>`;
+    }
+  }
+
+  render();
+  setInterval(render, 1000);
+</script>

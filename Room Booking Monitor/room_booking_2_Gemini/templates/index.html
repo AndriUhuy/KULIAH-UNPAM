@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1024, initial-scale=1.0">
+  <title>Room Booking Monitor — PT. Trafoindo Prima Perkasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep:      #09090f;
+      --bg-card:      #0f0f1a;
+      --bg-surface:   #13131f;
+      --bg-hover:     #1a1a2a;
+      --border:       rgba(255,255,255,0.06);
+      --border-mid:   rgba(255,255,255,0.10);
+
+      --red-vivid:    #e63946;
+      --red-deep:     #9b1b26;
+      --red-glow:     rgba(230,57,70,0.18);
+      --red-subtle:   rgba(230,57,70,0.08);
+
+      --amber:        #f4a338;
+      --amber-glow:   rgba(244,163,56,0.15);
+      --amber-subtle: rgba(244,163,56,0.07);
+
+      --green:        #2ec27e;
+      --green-glow:   rgba(46,194,126,0.18);
+
+      --text-1: #f0f0f8;
+      --text-2: #9898b8;
+      --text-3: #4a4a6a;
+      --text-4: #2e2e48;
+
+      --font-body:    'DM Sans', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --font-display: 'Playfair Display', serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 1024px;
+      height: 600px;
+      overflow: hidden;
+      background: var(--bg-deep);
+    }
+
+    .screen {
+      font-family: var(--font-body);
+      width: 1024px;
+      height: 600px;
+      background: var(--bg-deep);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── subtle noise texture overlay ── */
+    .screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.4;
+    }
+
+    /* ════════════════════════════════
+       TOP BAR
+    ════════════════════════════════ */
+    .top-bar {
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 60px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* thin red accent line at very top */
+    .top-bar::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--red-vivid) 0%, transparent 70%);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-name {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--red-vivid);
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .top-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border-mid);
+    }
+
+    .room-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Clock right side */
+    .top-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 500;
+      color: var(--text-1);
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .date-row {
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+
+    /* ════════════════════════════════
+       MAIN AREA
+    ════════════════════════════════ */
+    .main-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ════════════════════════════════
+       HERO PANEL (left)
+    ════════════════════════════════ */
+    .hero-panel {
+      width: 390px;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 26px 22px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    /* gradient overlay */
+    .hero-panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 0% 0%, rgba(230,57,70,0.14) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 100% 100%, rgba(155,27,38,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* decorative geometric accent */
+    .hero-panel::after {
+      content: '';
+      position: absolute;
+      right: -60px; top: -60px;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      border: 1px solid rgba(230,57,70,0.06);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--red-subtle);
+      border: 1px solid rgba(230,57,70,0.2);
+      border-radius: 100px;
+      padding: 5px 14px;
+      width: fit-content;
+      position: relative;
+      z-index: 1;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--red-vivid);
+      animation: blink 1.6s ease-in-out infinite;
+      box-shadow: 0 0 6px var(--red-vivid);
+    }
+
+    @keyframes blink { 0%,100%{opacity:1; box-shadow: 0 0 6px var(--red-vivid);} 50%{opacity:0.3; box-shadow: none;} }
+
+    .status-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--red-vivid);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .hero-top { position: relative; z-index: 1; }
+    .hero-bottom { position: relative; z-index: 1; }
+
+    .room-name-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-3);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
+
+    .meeting-title {
+      font-family: var(--font-display);
+      font-size: 46px;
+      font-weight: 700;
+      color: var(--text-1);
+      line-height: 1.0;
+      letter-spacing: -1px;
+    }
+
+    .organizer-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .organizer-avatar {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red-vivid), var(--red-deep));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .organizer-text {
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 400;
+    }
+
+    /* Time progress */
+    .time-section { margin-bottom: 16px; }
+
+    .time-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .time-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+
+    .time-remaining {
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 400;
+      text-align: center;
+    }
+
+    .progress-track {
+      height: 3px;
+      background: var(--border-mid);
+      border-radius: 2px;
+      margin-bottom: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--red-vivid), rgba(230,57,70,0.6));
+      border-radius: 2px;
+      width: 62%;
+      transition: width 1s linear;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: -2px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--red-vivid);
+      box-shadow: 0 0 8px var(--red-vivid);
+    }
+
+    /* Amenities */
+    .amenities {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .amenity {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      background: transparent;
+      color: var(--text-3);
+      border: 1px solid var(--border-mid);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* ════════════════════════════════
+       RIGHT PANEL
+    ════════════════════════════════ */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    /* Next meeting card */
+    .next-card {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 22px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .next-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 100% at 100% 50%, var(--amber-subtle), transparent);
+    }
+
+    .next-card-accent {
+      width: 2px;
+      height: 36px;
+      background: linear-gradient(180deg, var(--amber), rgba(244,163,56,0.2));
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .next-card-body { flex: 1; position: relative; }
+
+    .next-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--amber);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      opacity: 0.8;
+    }
+
+    .next-title {
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-1);
+      line-height: 1.2;
+    }
+
+    .next-meta {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+
+    .next-time-badge {
+      background: var(--amber-subtle);
+      border: 1px solid rgba(244,163,56,0.2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      text-align: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .next-time-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--amber);
+      line-height: 1;
+    }
+
+    .next-time-sub {
+      font-size: 9px;
+      color: var(--text-3);
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    /* Schedule list */
+    .schedule-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 22px 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schedule-title {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .schedule-count {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-4);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .schedule-list {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .sched-item {
+      display: flex;
+      align-items: center;
+      padding: 9px 22px;
+      border-left: 2px solid transparent;
+      gap: 14px;
+      cursor: default;
+      transition: background 0.15s;
+    }
+
+    .sched-item:hover { background: var(--bg-hover); }
+
+    .sched-item.done { opacity: 0.28; }
+
+    .sched-item.current {
+      border-left-color: var(--red-vivid);
+      background: var(--red-subtle);
+    }
+
+    .sched-item.upcoming {
+      border-left-color: rgba(244,163,56,0.4);
+    }
+
+    .sched-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-3);
+      min-width: 84px;
+      letter-spacing: 0.5px;
+    }
+
+    .sched-item.current .sched-time { color: var(--red-vivid); }
+    .sched-item.upcoming .sched-time { color: var(--amber); opacity: 0.75; }
+
+    .sched-content { flex: 1; min-width: 0; }
+
+    .sched-name {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sched-item.current .sched-name { color: var(--text-1); font-weight: 500; }
+    .sched-item.upcoming .sched-name { color: var(--text-2); }
+
+    .sched-org {
+      font-size: 10px;
+      color: var(--text-4);
+      margin-top: 1px;
+    }
+
+    .sched-item.current .sched-org { color: rgba(230,57,70,0.4); }
+    .sched-item.upcoming .sched-org { color: var(--text-3); opacity: 0.7; }
+
+    .sched-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--text-4);
+      flex-shrink: 0;
+    }
+
+    .sched-item.current .sched-dot { background: var(--red-vivid); box-shadow: 0 0 6px var(--red-vivid); }
+    .sched-item.upcoming .sched-dot { background: var(--amber); }
+
+    /* ════════════════════════════════
+       BOTTOM BAR
+    ════════════════════════════════ */
+    .bottom-bar {
+      height: 50px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      flex-shrink: 0;
+    }
+
+    .availability-info {
+      font-size: 12px;
+      color: var(--text-4);
+    }
+
+    .availability-info strong {
+      color: var(--text-3);
+      font-weight: 500;
+    }
+
+    .bottom-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .floor-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .sep { color: var(--text-4); font-size: 12px; }
+
+    .capacity-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .btn-book {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-body);
+      letter-spacing: 0.3px;
+      transition: all 0.2s;
+      box-shadow: 0 0 0 0 var(--green-glow);
+    }
+
+    .btn-book:hover {
+      background: #38d68e;
+      box-shadow: 0 0 18px var(--green-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-book svg { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="top-left">
+        <div class="brand-logo">
+          <!-- Trafoindo logo SVG (transformer symbol + text) -->
+          <svg class="logo-mark" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Outer ring -->
+            <circle cx="18" cy="18" r="17" stroke="#c0392b" stroke-width="1.5"/>
+            <!-- Transformer core symbol -->
+            <!-- Left coil -->
+            <circle cx="12" cy="15" r="3.5" stroke="#c0392b" stroke-width="1.5" fill="none"/>
+            <circle cx="12" cy="15" r="1.2" fill="#c0392b"/>
+            <!-- Right coil -->
+            <circle cx="24" cy="15" r="3.5" stroke="#c0392b" stroke-width="1.5" fill="none"/>
+            <circle cx="24" cy="15" r="1.2" fill="#c0392b"/>
+            <!-- Core bar -->
+            <rect x="10" y="21" width="16" height="2.5" rx="1.25" fill="#c0392b"/>
+            <!-- Lines top -->
+            <line x1="12" y1="8" x2="12" y2="11.5" stroke="#c0392b" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="24" y1="8" x2="24" y2="11.5" stroke="#c0392b" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Lines bottom -->
+            <line x1="12" y1="23.5" x2="12" y2="27" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="24" y1="23.5" x2="24" y2="27" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+
+          <div class="brand-text">
+            <div class="brand-name">PT. Trafoindo</div>
+            <div class="brand-sub">Prima Perkasa</div>
+          </div>
+        </div>
+
+        <div class="top-divider"></div>
+        <div class="room-tag">Room Monitor</div>
+      </div>
+
+      <div class="top-right">
+        <div class="clock" id="clock">09:37</div>
+        <div class="date-row" id="date">Jum, 11 Apr 2026</div>
+      </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="main-area">
+
+      <!-- HERO PANEL -->
+      <div class="hero-panel">
+        <div class="hero-top">
+          <div class="status-badge">
+            <div class="status-dot"></div>
+            <span class="status-label" id="statusLabel">Sedang Berlangsung</span>
+          </div>
+
+          <div class="room-name-label" id="roomName">Ruang Rapat — Lantai 2</div>
+          <div class="meeting-title" id="meetingTitle">Weekly<br>Meeting</div>
+
+          <div class="organizer-row">
+            <div class="organizer-avatar">AH</div>
+            <div class="organizer-text" id="organizerText">Ahmad H. &nbsp;·&nbsp; Semua Divisi</div>
+          </div>
+        </div>
+
+        <div class="hero-bottom">
+          <div class="time-section">
+            <div class="time-labels">
+              <span class="time-label">09:00</span>
+              <span class="time-remaining" id="remaining">sisa 22 menit</span>
+              <span class="time-label">10:00</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+
+          <div class="amenities">
+            <div class="amenity">WiFi</div>
+            <div class="amenity">Proyektor</div>
+            <div class="amenity">AC</div>
+            <div class="amenity">Papan Tulis</div>
+            <div class="amenity">10 Kursi</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="right-panel">
+
+        <!-- Next meeting -->
+        <div class="next-card">
+          <div class="next-card-accent"></div>
+          <div class="next-card-body">
+            <div class="next-label">Berikutnya</div>
+            <div class="next-title">Engineering Meeting</div>
+            <div class="next-meta">R&D · 45 menit</div>
+          </div>
+          <div class="next-time-badge">
+            <div class="next-time-val">10:15</div>
+            <div class="next-time-sub">Mulai</div>
+          </div>
+        </div>
+
+        <!-- Schedule -->
+        <div class="schedule-header">
+          <div class="schedule-title">Jadwal Hari Ini</div>
+          <div class="schedule-count">6 sesi</div>
+        </div>
+
+        <div class="schedule-header">
+          <div class="schedule-title">Jadwal Hari Ini</div>
+          <div class="schedule-count">6 sesi</div>
+        </div>
+
+        <div class="schedule-list" id="scheduleList">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div class="bottom-bar">
+      <div class="availability-info">
+        Tersedia mulai <strong>10:00</strong> &nbsp;·&nbsp; Bebas 1 jam 15 menit
+      </div>
+
+      <div class="bottom-center">
+        <span class="floor-tag">Lantai 2</span>
+        <span class="sep">·</span>
+        <span class="capacity-tag">10 Orang</span>
+      </div>
+
+      <button class="btn-book">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="2" width="12" height="11" rx="1.5" stroke="white" stroke-width="1.4"/>
+          <line x1="4" y1="1" x2="4" y2="4" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="10" y1="1" x2="10" y2="4" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="1" y1="6" x2="13" y2="6" stroke="white" stroke-width="1.4"/>
+          <line x1="7" y1="9" x2="7" y2="12" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="5" y1="10.5" x2="9" y2="10.5" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        Pesan Ruangan
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    /* ── Fungsi untuk narik data dari main.py ── */
+        async function fetchJadwal() {
+        try {
+            const response = await fetch('/api/jadwal');
+            const data = await response.json();
+
+            // 1. Update Panel Kiri (Hero)
+            document.getElementById('statusLabel').textContent = data.status;
+            document.getElementById('roomName').textContent = data.room_name;
+            document.getElementById('meetingTitle').innerHTML = data.meeting_title;
+            document.getElementById('organizerText').innerHTML = data.organizer;
+            
+            // 2. Update Panel Kanan (List Jadwal)
+            const scheduleContainer = document.getElementById('scheduleList');
+            scheduleContainer.innerHTML = ''; // Kosongin dulu biar gak numpuk pas auto-refresh
+            
+            // Looping data dari FastAPI
+            data.jadwal_harian.forEach(item => {
+                // Bikin elemen div baru
+                const div = document.createElement('div');
+                // Masukin class bawaan lu, plus statusnya (done/current/upcoming)
+                div.className = `sched-item ${item.status}`; 
+                
+                // Isi HTML di dalamnya sesuai desain lu
+                div.innerHTML = `
+                    <div class="sched-time">${item.waktu}</div>
+                    <div class="sched-content">
+                      <div class="sched-name">${item.nama}</div>
+                      <div class="sched-org">${item.divisi}</div>
+                    </div>
+                    <div class="sched-dot"></div>
+                `;
+                
+                // Tempel ke layar
+                scheduleContainer.appendChild(div);
+            });
+            
+        } catch (error) {
+            console.error("Gagal narik data jadwal:", error);
+        }
+    }
+
+    // Jalankan fungsinya pertama kali saat layar nyala
+    fetchJadwal();
+
+    // Bikin auto-refresh tiap 10 detik biar datanya realtime update
+    setInterval(fetchJadwal, 10000);
+    /* ── Clock & Date ── */
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock').textContent = hh + ':' + mm;
+
+      const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+      document.getElementById('date').textContent =
+        days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    }
+    
+    /* ── Progress bar & remaining time ── */
+    function updateProgress() {
+      const now = new Date();
+      const totalMins = 60;
+      const startH = 9, startM = 0;
+      const elapsed = (now.getHours() - startH) * 60 + (now.getMinutes() - startM);
+      const pct = Math.min(100, Math.max(0, (elapsed / totalMins) * 100));
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      const remaining = totalMins - elapsed;
+      if (remaining > 0) {
+        document.getElementById('remaining').textContent = 'sisa ' + remaining + ' menit';
+      } else {
+        document.getElementById('remaining').textContent = 'selesai';
+      }
+    }
+
+    updateClock();
+    updateProgress();
+    setInterval(updateClock, 10000);
+    setInterval(updateProgress, 30000);
+  </script>
+</body>
+</html>
